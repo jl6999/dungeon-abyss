@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dungeon Abyss — Roguelike Dungeon Crawler</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/ui.css">
+    <link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+
+<!-- Notification Area (global) -->
+<div id="notification-area"></div>
+
+<!-- Item Tooltip (global) -->
+<div id="item-tooltip">
+    <div class="tooltip-name" id="tooltip-name"></div>
+    <div class="tooltip-slot" id="tooltip-slot"></div>
+    <div class="tooltip-stats" id="tooltip-stats"></div>
+    <div class="tooltip-actions" id="tooltip-actions"></div>
+</div>
+
+<!-- Floor Transition Overlay -->
+<div id="floor-transition">
+    <div id="floor-transition-text"></div>
+</div>
+
+<!-- Screen Container -->
+<div id="screen-container">
+
+    <!-- ===== SPLASH SCREEN ===== -->
+    <div id="splash-screen" class="screen active">
+        <canvas id="splash-canvas"></canvas>
+        <div id="splash-content">
+            <div id="splash-logo">Dungeon<br>Abyss</div>
+            <div id="splash-subtitle">Roguelike Dungeon Crawler</div>
+            <div id="splash-loading-wrap">
+                <div id="splash-loading-label">Loading...</div>
+                <div id="splash-loading-bar">
+                    <div id="splash-loading-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MAIN MENU ===== -->
+    <div id="main-menu" class="screen">
+        <canvas id="menu-canvas"></canvas>
+        <div id="menu-content">
+            <div id="menu-title">Dungeon<br>Abyss</div>
+            <div id="menu-subtitle-text">Roguelike Dungeon Crawler</div>
+            <div id="menu-buttons">
+                <div id="menu-main-btns">
+                    <button class="menu-btn play" id="btn-play">
+                        <span class="menu-btn-icon">⚔️</span>Play
+                    </button>
+                    <button class="menu-btn" id="btn-settings">
+                        <span class="menu-btn-icon">⚙️</span>Settings
+                    </button>
+                    <button class="menu-btn exit" id="btn-exit">
+                        <span class="menu-btn-icon">🚪</span>Exit
+                    </button>
+                </div>
+                <!-- Play sub-menu -->
+                <div id="play-submenu">
+                    <button class="back-btn" id="btn-play-back">← Back</button>
+                    <button class="menu-btn play" id="btn-new-game">
+                        <span class="menu-btn-icon">🗡️</span>New Game
+                    </button>
+                    <button class="menu-btn" id="btn-load-game" disabled>
+                        <span class="menu-btn-icon">📂</span>Load Game
+                    </button>
+                    <button class="menu-btn" id="btn-floor-select" disabled>
+                        <span class="menu-btn-icon">🗺️</span>Floor Select
+                    </button>
+                </div>
+            </div>
+            <div id="menu-version">v2.0 — Dungeon Abyss</div>
+        </div>
+    </div>
+
+    <!-- ===== SETTINGS SCREEN ===== -->
+    <div id="settings-screen" class="screen">
+        <div id="settings-box">
+            <div class="settings-title">⚙ Settings</div>
+
+            <div class="settings-group">
+                <div class="settings-group-label">Audio</div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Sound Effects</div>
+                        <div class="settings-desc">Combat and UI sounds</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="setting-sfx" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-label">Display</div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Show Damage Numbers</div>
+                        <div class="settings-desc">Floating combat text</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="setting-dmg-numbers" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Show Minimap</div>
+                        <div class="settings-desc">In-game minimap</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="setting-minimap" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Tile Size</div>
+                        <div class="settings-desc">Dungeon tile pixel size</div>
+                    </div>
+                    <select class="settings-select" id="setting-tile-size">
+                        <option value="24">Small (24px)</option>
+                        <option value="32" selected>Normal (32px)</option>
+                        <option value="40">Large (40px)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-label">Gameplay</div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Auto-Collect Items</div>
+                        <div class="settings-desc">Pick up items on walk-over</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="setting-auto-collect" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Auto-Use HP Potion</div>
+                        <div class="settings-desc">Use HP potion below 20% HP</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="setting-auto-potion" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-label">Data</div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Delete Save Data</div>
+                        <div class="settings-desc">Permanently removes all progress</div>
+                    </div>
+                    <button class="btn danger" id="btn-delete-save" style="padding:6px 12px; font-size:12px;">Delete</button>
+                </div>
+            </div>
+
+            <div class="settings-buttons">
+                <button class="btn" id="btn-settings-close">Close</button>
+                <button class="btn success" id="btn-settings-save">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== GAME SCREEN ===== -->
+    <div id="game-screen" class="screen">
+
+        <!-- Left side: canvas + HUD -->
+        <div id="game-left">
+            <div id="game-hud">
+                <div id="hud-floor">Floor 1</div>
+                <div id="hud-bars">
+                    <div class="bar-wrap">
+                        <span class="bar-label">HP</span>
+                        <div class="bar-bg"><div class="bar-fill hp" id="bar-hp" style="width:100%"></div></div>
+                        <span class="bar-val" id="bar-hp-val">100/100</span>
+                    </div>
+                    <div class="bar-wrap">
+                        <span class="bar-label">MP</span>
+                        <div class="bar-bg"><div class="bar-fill mp" id="bar-mp" style="width:100%"></div></div>
+                        <span class="bar-val" id="bar-mp-val">50/50</span>
+                    </div>
+                    <div class="bar-wrap">
+                        <span class="bar-label">XP</span>
+                        <div class="bar-bg"><div class="bar-fill xp" id="bar-xp" style="width:0%"></div></div>
+                        <span class="bar-val" id="bar-xp-val">Lv 1</span>
+                    </div>
+                </div>
+                <div id="hud-level">Lv <span id="hud-level-num">1</span></div>
+                <div id="hud-gold" title="Gold">💰 <span id="hud-gold-val">0</span>g</div>
+                <div id="hud-actions">
+                    <button class="hud-btn" id="btn-open-shop" title="Shop (B)">🛒</button>
+                    <button class="hud-btn" id="btn-pause" title="Pause (Esc)">⏸</button>
+                    <button class="hud-btn" id="btn-menu-ingame" title="Menu">☰</button>
+                    <button class="hud-btn" id="btn-fullscreen" title="Fullscreen (F11)">⛶</button>
+                </div>
+            </div>
+
+            <div id="game-canvas-wrap">
+                <canvas id="game-canvas"></canvas>
+                <div id="boss-bar-container">
+                    <div id="boss-name">BOSS NAME</div>
+                    <div id="boss-phase">Phase 1</div>
+                    <div id="boss-hp-bar"><div id="boss-hp-fill"></div></div>
+                </div>
+            </div>
+
+            <div id="skill-bar">
+                <div class="skill-slot disabled" id="skill-0" title="1">
+                    <div class="skill-icon">⚔️</div>
+                    <div class="skill-name">Power Strike</div>
+                    <div class="skill-key">[1]</div>
+                </div>
+                <div class="skill-slot disabled" id="skill-1" title="2">
+                    <div class="skill-icon">💨</div>
+                    <div class="skill-name">Evasion Roll</div>
+                    <div class="skill-key">[2]</div>
+                </div>
+                <div class="skill-slot disabled" id="skill-2" title="3">
+                    <div class="skill-icon">💚</div>
+                    <div class="skill-name">Heal</div>
+                    <div class="skill-key">[3]</div>
+                </div>
+                <div class="skill-slot disabled" id="skill-3" title="4">
+                    <div class="skill-icon">🔥</div>
+                    <div class="skill-name">Arcane Blast</div>
+                    <div class="skill-key">[4]</div>
+                </div>
+                <div style="flex:1"></div>
+                <div class="potion-item" id="quick-hp-pot" title="H - Use HP Potion">
+                    🧪 HP <span class="count" id="hp-pot-count">0</span>
+                </div>
+                <div class="potion-item" id="quick-hp-elixir" title="E - Use HP Elixir (80% heal)">
+                    💊 Elixir <span class="count" id="hp-elixir-count">0</span>
+                </div>
+                <div class="potion-item" id="quick-mp-pot" title="M - Use MP Potion">
+                    💧 MP <span class="count" id="mp-pot-count">0</span>
+                </div>
+            </div>
+
+            <div id="game-bottom-bar">
+                <span id="bottom-turns">Turn: 0</span>
+                <span id="bottom-kills">Kills: 0</span>
+                <span id="bottom-progress" style="color:var(--gold)">Cleared: 0%</span>
+                <span style="margin-left:auto; color:var(--text-dim); font-size:11px">WASD:Move | 1-4:Skills | H:HP Pot | E:Elixir | M:MP Pot | I:Bag | Q:Quests | B:Shop | F11:Fullscreen</span>
+            </div>
+        </div>
+
+        <!-- Right panel -->
+        <div id="game-right">
+            <div class="panel-tabs">
+                <div class="panel-tab active" data-panel="combat-log">📜 Log</div>
+                <div class="panel-tab" data-panel="stats-panel">📊 Stats</div>
+                <div class="panel-tab" data-panel="inv-panel">🎒 Bag</div>
+                <div class="panel-tab" data-panel="quest-panel">📋 Quests</div>
+                <div class="panel-tab" data-panel="ach-panel">🏆 Ach</div>
+            </div>
+
+            <!-- Combat Log -->
+            <div id="combat-log" class="panel-content active">
+                <div class="log-entry info">Welcome to Dungeon Abyss!</div>
+                <div class="log-entry info">Use WASD or arrow keys to move.</div>
+                <div class="log-entry info">Move into enemies to attack.</div>
+                <div class="log-entry info">Press I for inventory, Q for quests.</div>
+                <div class="log-entry info">Shift+click items to multi-select · sell all at once.</div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div id="stats-panel" class="panel-content">
+                <div id="stat-points-wrap" style="display:none">
+                    <div class="stat-points-avail" id="stat-points-label">3 Stat Points Available!</div>
+                </div>
+                <div class="stats-section">
+                    <div class="stats-section-title">Combat</div>
+                    <div class="stat-row"><span class="stat-row-name">Damage</span><span class="stat-row-val" id="stat-damage">5</span></div>
+                    <div class="stat-row"><span class="stat-row-name">Armor</span><span class="stat-row-val" id="stat-armor">0</span></div>
+                    <div class="stat-row"><span class="stat-row-name">Block Chance</span><span class="stat-row-val" id="stat-block">0%</span></div>
+                </div>
+                <div class="stats-section">
+                    <div class="stats-section-title">Primary Stats</div>
+                    <div class="stat-row" id="stat-row-str">
+                        <span class="stat-row-name">💪 Strength</span>
+                        <span class="stat-row-val" id="stat-str">0</span>
+                        <button class="stat-alloc-btn" data-stat="str" title="+1 STR (+2 Damage)">+</button>
+                    </div>
+                    <div class="stat-row" id="stat-row-def">
+                        <span class="stat-row-name">🛡️ Defense</span>
+                        <span class="stat-row-val" id="stat-def">0</span>
+                        <button class="stat-alloc-btn" data-stat="def" title="+1 DEF (+2 Armor, +0.4% Block)">+</button>
+                    </div>
+                    <div class="stat-row" id="stat-row-vit">
+                        <span class="stat-row-name">❤️ Vitality</span>
+                        <span class="stat-row-val" id="stat-vit">0</span>
+                        <button class="stat-alloc-btn" data-stat="vit" title="+1 VIT (+15 MaxHP, +0.05 Regen)">+</button>
+                    </div>
+                    <div class="stat-row" id="stat-row-ene">
+                        <span class="stat-row-name">✨ Energy</span>
+                        <span class="stat-row-val" id="stat-ene">0</span>
+                        <button class="stat-alloc-btn" data-stat="ene" title="+1 ENE (+8 MaxMP, +1.5% SkillDMG)">+</button>
+                    </div>
+                </div>
+                <div class="stats-section">
+                    <div class="stats-section-title">Vitals</div>
+                    <div class="stat-row"><span class="stat-row-name">Max HP</span><span class="stat-row-val" id="stat-maxhp">100</span></div>
+                    <div class="stat-row"><span class="stat-row-name">Max MP</span><span class="stat-row-val" id="stat-maxmp">50</span></div>
+                    <div class="stat-row"><span class="stat-row-name">HP Regen</span><span class="stat-row-val" id="stat-hpregen">0.00/s</span></div>
+                </div>
+                <div class="stats-section">
+                    <div class="stats-section-title">Progress</div>
+                    <div class="stat-row"><span class="stat-row-name">Total Kills</span><span class="stat-row-val" id="stat-kills">0</span></div>
+                    <div class="stat-row"><span class="stat-row-name">Floors Cleared</span><span class="stat-row-val" id="stat-floors">0</span></div>
+                    <div class="stat-row"><span class="stat-row-name">Total Damage</span><span class="stat-row-val" id="stat-totaldmg">0</span></div>
+                </div>
+                <div class="stats-section">
+                    <div class="stats-section-title">Active Buffs</div>
+                    <div id="stat-buff-list"><div style="color:var(--text-dim);font-size:11px">No active buffs</div></div>
+                </div>
+            </div>
+
+            <!-- Inventory Panel -->
+            <div id="inv-panel" class="panel-content">
+                <div style="font-size:10px; color:var(--text-dim); margin-bottom:5px; text-transform:uppercase; letter-spacing:1px">Equipment <span style="font-size:9px;font-style:italic">(click to inspect · drag item here)</span></div>
+                <div class="equipment-slots" id="equipment-slots"></div>
+                <div class="inv-bag-header" style="font-size:10px; color:var(--text-dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:1px; margin-top:4px">Bag (0/40)</div>
+                <div style="font-size:9px;color:var(--text-dim);margin-bottom:2px;font-style:italic">Click: inspect · Shift/Ctrl+click: select · Dblclick: equip</div>
+                <!-- Multi-select bar -->
+                <div id="inv-multi-bar" style="display:none">
+                    <span id="inv-select-count">0 selected</span>
+                    <button class="btn success" id="btn-sell-selected" style="padding:2px 8px;font-size:11px">Sell Selected</button>
+                    <button class="btn" id="btn-select-all" style="padding:2px 8px;font-size:11px">Select All</button>
+                    <button class="btn" id="btn-clear-selection" style="padding:2px 8px;font-size:11px">Clear</button>
+                </div>
+                <div class="inventory-grid" id="inventory-grid"></div>
+                <div class="potion-row">
+                    <div class="potion-item" id="inv-hp-pot">🧪 HP × <span id="inv-hp-pot-count">0</span></div>
+                    <div class="potion-item" id="inv-hp-elixir">💊 Elixir × <span id="inv-hp-elixir-count">0</span></div>
+                    <div class="potion-item" id="inv-mp-pot">💧 MP × <span id="inv-mp-pot-count">0</span></div>
+                    <div id="inv-gold-display" class="inv-gold">💰 0g</div>
+                </div>
+            </div>
+
+            <!-- Quests Panel -->
+            <div id="quest-panel" class="panel-content">
+                <div style="font-size:10px; color:var(--text-dim); margin-bottom:6px; text-transform:uppercase; letter-spacing:1px">Floor Quests (5 per floor)</div>
+                <div id="quest-list"></div>
+            </div>
+
+            <!-- Achievements Panel -->
+            <div id="ach-panel" class="panel-content">
+                <div style="font-size:10px; color:var(--text-dim); margin-bottom:6px; text-transform:uppercase; letter-spacing:1px">Achievements (<span id="ach-count">0</span>/55)</div>
+                <div id="ach-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== GAME OVER SCREEN ===== -->
+    <div id="gameover-screen" class="screen">
+        <div id="gameover-box">
+            <div id="gameover-title">You Died</div>
+            <div id="gameover-subtitle">Consumed by the dungeon's darkness...</div>
+            <div class="gameover-stats-grid" id="gameover-stats">
+                <div class="go-stat-item"><div class="go-stat-label">Floor Reached</div><div class="go-stat-val" id="go-floor">1</div></div>
+                <div class="go-stat-item"><div class="go-stat-label">Level</div><div class="go-stat-val" id="go-level">1</div></div>
+                <div class="go-stat-item"><div class="go-stat-label">Total Kills</div><div class="go-stat-val" id="go-kills">0</div></div>
+                <div class="go-stat-item"><div class="go-stat-label">Turns Survived</div><div class="go-stat-val" id="go-turns">0</div></div>
+                <div class="go-stat-item"><div class="go-stat-label">Items Collected</div><div class="go-stat-val" id="go-items">0</div></div>
+                <div class="go-stat-item"><div class="go-stat-label">Quests Done</div><div class="go-stat-val" id="go-quests">0</div></div>
+            </div>
+            <div id="gameover-buttons">
+                <button class="btn success" id="btn-retry">⚔️  Retry Floor</button>
+                <button class="btn" id="btn-go-menu">🏠  Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /screen-container -->
+
+<!-- Pause overlay -->
+<div id="pause-overlay" class="overlay">
+    <div class="overlay-box">
+        <div class="overlay-title">⏸ Paused</div>
+        <div id="pause-buttons">
+            <button class="btn success" id="btn-resume">▶  Resume</button>
+            <button class="btn" id="btn-save-quit">💾  Save & Quit</button>
+            <button class="btn danger" id="btn-quit-no-save">✕  Quit Without Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Item Detail Panel -->
+<div id="item-detail-panel">
+    <button id="item-panel-close">✕</button>
+    <div id="item-panel-name"></div>
+    <div id="item-panel-meta"></div>
+    <div id="item-panel-stats"></div>
+    <div id="item-panel-actions"></div>
+</div>
+
+<!-- Shop overlay — 3 tabs: Items / Offers / Redeem -->
+<div id="shop-overlay" class="overlay">
+    <div class="overlay-box shop-box">
+        <div class="overlay-title">🛒 Shop</div>
+        <div id="shop-gold-row">💰 Your gold: <span id="shop-gold-val" style="color:var(--gold);font-weight:bold">0</span>g</div>
+        <!-- Shop tabs -->
+        <div id="shop-tabs">
+            <button class="shop-tab active" data-shop-tab="items">Items</button>
+            <button class="shop-tab" data-shop-tab="offers">⭐ Offers</button>
+            <button class="shop-tab" data-shop-tab="redeem">🎁 Redeem</button>
+        </div>
+        <!-- Tab: Items (potions / buffs) -->
+        <div id="shop-content-items" class="shop-tab-content active">
+            <div id="shop-items-grid"></div>
+        </div>
+        <!-- Tab: Offers (premium Mythic packages) -->
+        <div id="shop-content-offers" class="shop-tab-content">
+            <div id="shop-offers-grid"></div>
+        </div>
+        <!-- Tab: Redeem (voucher code entry) -->
+        <div id="shop-content-redeem" class="shop-tab-content">
+            <div style="text-align:center;padding:10px 0">
+                <div style="color:var(--text-dim);font-size:12px;margin-bottom:10px">Enter your one-time voucher code below.<br>Codes are provided after purchase confirmation via email.</div>
+                <input id="voucher-input" type="text" placeholder="e.g. MSET-A7K2-P9QR"
+                    style="width:90%;padding:8px;font-size:13px;background:#1a1a2a;color:var(--text);border:1px solid var(--border);border-radius:4px;text-transform:uppercase;letter-spacing:1px;text-align:center">
+                <br><br>
+                <button class="btn success" id="btn-redeem-code" style="padding:8px 24px;font-size:13px">Redeem Code</button>
+                <div id="redeem-msg" style="margin-top:10px;font-size:12px;min-height:20px"></div>
+            </div>
+        </div>
+        <div style="text-align:center;margin-top:10px">
+            <button class="btn" id="btn-shop-close">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Floor Select overlay -->
+<div id="floor-select-overlay" class="overlay">
+    <div class="overlay-box" style="min-width:420px">
+        <div class="overlay-title">🗺️ Floor Select</div>
+        <div id="floor-select-grid"></div>
+        <div style="text-align:center; margin-top:8px">
+            <button class="btn" id="btn-floor-select-close">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Save Slot overlay (for Load Game / New Game) -->
+<div id="save-slot-overlay" class="overlay">
+    <div class="overlay-box" style="min-width:440px; max-width:520px">
+        <div class="overlay-title" id="save-slot-title">📂 Load Game</div>
+        <div id="save-slot-list"></div>
+        <div style="text-align:center;margin-top:12px">
+            <button class="btn" id="btn-save-slot-close">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SCRIPTS (dependency order) ===== -->
+<script src="js/core/namespace.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/eventbus.js"></script>
+<script src="js/data/constants.js"></script>
+<script src="js/data/monsters.js"></script>
+<script src="js/data/bosses.js"></script>
+<script src="js/data/items.js"></script>
+<script src="js/data/skills.js"></script>
+<script src="js/data/quests.js"></script>
+<script src="js/data/achievements.js"></script>
+<script src="js/data/vouchers.js"></script>
+<script src="js/entities/item.js"></script>
+<script src="js/entities/player.js"></script>
+<script src="js/entities/monster.js"></script>
+<script src="js/systems/dungeon.js"></script>
+<script src="js/systems/combat.js"></script>
+<script src="js/systems/itemfactory.js"></script>
+<script src="js/systems/questmanager.js"></script>
+<script src="js/systems/achievementmanager.js"></script>
+<script src="js/systems/qavalidator.js"></script>
+<script src="js/core/savemanager.js"></script>
+<script src="js/rendering/tilerenderer.js"></script>
+<script src="js/rendering/entityrenderer.js"></script>
+<script src="js/rendering/effectrenderer.js"></script>
+<script src="js/rendering/uirenderer.js"></script>
+<script src="js/rendering/renderer.js"></script>
+<script src="js/screens/splashscreen.js"></script>
+<script src="js/screens/mainmenu.js"></script>
+<script src="js/screens/gameoverscreen.js"></script>
+<script src="js/screens/settingsscreen.js"></script>
+<script src="js/screens/gamescreen.js"></script>
+<script src="js/game.js"></script>
+<script>
+    window.addEventListener('load', function() {
+        window.RG.game = new window.RG.Game();
+        window.RG.game.init();
+    });
+</script>
+
+</body>
+</html>
