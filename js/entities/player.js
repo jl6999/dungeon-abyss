@@ -2,6 +2,9 @@
     class Player {
         constructor() {
             this.x = 0; this.y = 0;
+            // Character name — set by Game.startNewGame after validation.
+            // Empty default means "uninitialized"; a started game always has a non-empty name.
+            this.name        = '';
             this.level       = 1;
             this.xp          = 0;
             this.xpNext      = RG.CONST.xpForLevel(1);
@@ -296,6 +299,7 @@
         serialize() {
             return {
                 x: this.x, y: this.y,
+                name: this.name,
                 level: this.level, xp: this.xp, xpNext: this.xpNext,
                 statPoints: this.statPoints,
                 allocated: { ...this.allocated },
@@ -341,6 +345,8 @@
 
             Object.assign(p, {
                 x: data.x || 0, y: data.y || 0,
+                // Name fallback defends against legacy/corrupt data; normal saves always include it.
+                name: (typeof data.name === 'string' && data.name) ? data.name : 'Hero',
                 level: data.level, xp: data.xp, xpNext: data.xpNext,
                 statPoints: data.statPoints,
                 allocated: { str: 0, def: 0, vit: 0, ene: 0, ...(data.allocated || {}) },

@@ -468,6 +468,20 @@
     </div>
 </div>
 
+<!-- Character Name overlay (shown when starting a new game in an empty slot) -->
+<div id="name-input-overlay" class="overlay">
+    <div class="overlay-box" style="min-width:360px; max-width:420px">
+        <div class="overlay-title">⚔️ Name Your Hero</div>
+        <div id="name-input-subtitle" class="name-input-subtitle">Slot 1</div>
+        <input id="char-name-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="3-12 letters/digits">
+        <div id="name-input-error" class="name-input-error"></div>
+        <div class="name-input-btns">
+            <button class="btn success" id="btn-name-confirm" disabled>Begin</button>
+            <button class="btn" id="btn-name-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
 <!-- ===== SCRIPTS (dependency order) ===== -->
 <script src="js/core/namespace.js"></script>
 <script src="js/core/utils.js"></script>

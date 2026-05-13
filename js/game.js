@@ -46,8 +46,9 @@
         }
 
         init() {
-            // Migrate old single-slot saves to new slot system
-            RG.SaveManager.migrateV2toV3();
+            // One-shot purge of legacy V2 saves (3-slot anonymous schema).
+            // Project policy on the 3→20 named-slot migration is "wipe & start fresh".
+            RG.SaveManager.wipeLegacy();
 
             // Load settings
             const savedSettings = RG.SaveManager.getSettings();
@@ -165,11 +166,27 @@
 
         // ===== GAME START / LOAD =====
 
-        startNewGame(slot = 0) {
+        startNewGame(slot, name) {
+            // Name is mandatory in the named-slot model. Refuse to start without a valid one
+            // so we never create a nameless save. UI layer validates first; this is the
+            // defense-in-depth check.
+            if (!RG.SaveManager.isValidName(name)) {
+                console.error('[Game] startNewGame called with invalid name:', name);
+                alert('Character name must be 3-12 letters or digits.');
+                return;
+            }
             this.currentSaveSlot = slot;
             this.player = new RG.Player();
+            this.player.name = name;
             this.achievementManager = new RG.AchievementManager();
             this._loadFloor(1);
+
+            // Self-validation: confirm the new player round-trips through save/load.
+            // Warns only — never blocks gameplay.
+            if (this.qaValidator) {
+                const r = this.qaValidator.runtimeCheckSaveLoad(this.player);
+                if (!r.passed) console.warn('[QA] startNewGame round-trip:', r.errors);
+            }
         }
 
         continueGame(slot = 0) {
@@ -194,6 +211,14 @@
             this.dungeon.updateFOV(this.player.x, this.player.y);
             this.changeState('playing');
             this._postLoadRefresh();
+
+            // Self-validation: round-trip + inventory integrity on the loaded player.
+            if (this.qaValidator) {
+                const r1 = this.qaValidator.runtimeCheckSaveLoad(this.player);
+                if (!r1.passed) console.warn('[QA] continueGame round-trip:', r1.errors);
+                const r2 = this.qaValidator.checkInventoryIntegrity(this.player);
+                if (!r2.passed) console.warn('[QA] continueGame inventory:', r2.errors);
+            }
         }
 
         _loadFloor(floor, startAtStairs) {

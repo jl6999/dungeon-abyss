@@ -447,6 +447,9 @@
     flex-direction: column;
     gap: 8px;
     margin-top: 8px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 4px;
 }
 .save-slot-card {
     background: var(--bg-dark);
@@ -462,8 +465,20 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 4px;
+    gap: 8px;
 }
 .slot-num { font-size: 13px; font-weight: bold; color: var(--text-bright); }
+.slot-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: bold;
+    color: #f5d76e;
+    text-align: left;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .slot-date { font-size: 10px; color: var(--text-dim); }
 .slot-info {
     display: flex;
@@ -479,6 +494,43 @@
     justify-content: flex-end;
 }
 .slot-btns .btn { padding: 4px 12px; font-size: 11px; }
+
+/* ===== NAME INPUT MODAL ===== */
+.name-input-subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 11px;
+    margin: 4px 0 12px;
+}
+#char-name-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-bright);
+    font-size: 16px;
+    text-align: center;
+    letter-spacing: 1px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+#char-name-input:focus { border-color: var(--border-bright); }
+#char-name-input.invalid { border-color: #c0392b; }
+.name-input-error {
+    min-height: 16px;
+    margin: 6px 0 12px;
+    text-align: center;
+    color: #e74c3c;
+    font-size: 11px;
+}
+.name-input-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+.name-input-btns .btn { min-width: 100px; }
 
 /* ===== SHOP TABS ===== */
 #shop-tabs {

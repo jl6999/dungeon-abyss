@@ -57,9 +57,14 @@
                 if (preview) {
                     const d = new Date(preview.timestamp);
                     const dateStr = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    // Escape the character name before injecting into innerHTML. The validator
+                    // (alphanumeric only) already excludes <, >, &, ", but escaping costs nothing
+                    // and prevents accidental injection if the rules ever loosen.
+                    const safeName = this._escapeHTML(preview.name || 'Hero');
                     card.innerHTML = `
                         <div class="slot-header">
                             <span class="slot-num">Slot ${i + 1}</span>
+                            <span class="slot-name">${safeName}</span>
                             <span class="slot-date">${dateStr}</span>
                         </div>
                         <div class="slot-info">
@@ -101,7 +106,10 @@
                     if (isOccupied) RG.SaveManager.deleteSave(slot);
                     this.game.currentSaveSlot = slot;
                     this._hideSaveSlotOverlay();
-                    this.game.startNewGame(slot);
+                    // Insert character-name step between slot selection and game start.
+                    // The slot is reserved (any prior save already deleted above) — the modal's
+                    // Cancel button leaves the slot empty, which is the desired behavior.
+                    this._showNameInput(slot);
                 });
             });
 
@@ -120,6 +128,81 @@
         _hideSaveSlotOverlay() {
             const overlay = document.getElementById('save-slot-overlay');
             if (overlay) overlay.classList.remove('active');
+        }
+
+        _escapeHTML(s) {
+            return String(s).replace(/[&<>"']/g, c => (
+                { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+            ));
+        }
+
+        _showNameInput(slot) {
+            const overlay   = document.getElementById('name-input-overlay');
+            const input     = document.getElementById('char-name-input');
+            const errorEl   = document.getElementById('name-input-error');
+            const subtitle  = document.getElementById('name-input-subtitle');
+            const confirm   = document.getElementById('btn-name-confirm');
+            const cancel    = document.getElementById('btn-name-cancel');
+            if (!overlay || !input || !confirm || !cancel) return;
+
+            subtitle.textContent = `Slot ${slot + 1}`;
+            input.value = '';
+            input.classList.remove('invalid');
+            errorEl.textContent = '';
+            confirm.disabled = true;
+
+            // Listeners are re-bound each open via clone-replace so we don't accumulate.
+            const freshInput   = this._replaceWithClone(input);
+            const freshConfirm = this._replaceWithClone(confirm);
+            const freshCancel  = this._replaceWithClone(cancel);
+
+            const validateLive = () => {
+                const v   = freshInput.value;
+                const ok  = RG.SaveManager.isValidName(v);
+                freshConfirm.disabled = !ok;
+                if (v.length === 0) {
+                    freshInput.classList.remove('invalid');
+                    errorEl.textContent = '';
+                } else if (!ok) {
+                    freshInput.classList.add('invalid');
+                    errorEl.textContent = '3-12 letters or digits only.';
+                } else {
+                    freshInput.classList.remove('invalid');
+                    errorEl.textContent = '';
+                }
+            };
+
+            const submit = () => {
+                const name = freshInput.value;
+                if (!RG.SaveManager.isValidName(name)) { validateLive(); return; }
+                this._hideNameInput();
+                this.game.currentSaveSlot = slot;
+                this.game.startNewGame(slot, name);
+            };
+
+            freshInput.addEventListener('input', validateLive);
+            freshInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') submit();
+                else if (e.key === 'Escape') this._hideNameInput();
+            });
+            freshConfirm.addEventListener('click', submit);
+            freshCancel.addEventListener('click', () => this._hideNameInput());
+
+            overlay.classList.add('active');
+            setTimeout(() => freshInput.focus(), 50);
+        }
+
+        _hideNameInput() {
+            const overlay = document.getElementById('name-input-overlay');
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        // Replace an element with a clone of itself; returns the fresh node.
+        // Used to drop all previously attached listeners in one shot.
+        _replaceWithClone(el) {
+            const clone = el.cloneNode(true);
+            el.parentNode.replaceChild(clone, el);
+            return clone;
         }
 
         onEnter() {

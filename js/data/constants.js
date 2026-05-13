@@ -92,9 +92,12 @@
             return Math.min(80, Math.floor(floor * 1.5 + 5));
         },
 
-        // Save keys — 3 slots; legacy single-save key kept for migration
-        SAVE_KEY:  'RG_SAVE_V2',
-        SAVE_KEYS: ['RG_SAVE_V2_SLOT0', 'RG_SAVE_V2_SLOT1', 'RG_SAVE_V2_SLOT2'],
+        // Save keys — 20 slots (V4 schema, named characters).
+        // Legacy V2 prefix kept here only so wipeLegacy() can find and purge old keys.
+        SAVE_KEY:         'RG_SAVE_V2',
+        SAVE_KEY_PREFIX:  'RG_SAVE_V4_SLOT',
+        SAVE_INIT_FLAG:   'RG_SAVE_V4_INIT',
+        SAVE_KEYS: Array.from({ length: 20 }, (_, i) => 'RG_SAVE_V4_SLOT' + i),
 
         // Combat log max lines
         LOG_MAX: 80,

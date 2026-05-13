@@ -23,6 +23,12 @@
             this._check('excaliburMythic',       () => this.checkExcaliburMythic());
             this._check('multiSelectSell',       () => this.checkMultiSelectSell());
             this._check('knightRenderer',        () => this.checkKnightRenderer());
+            // 20-slot + named-character feature checks
+            this._check('playerNameField',       () => this.checkPlayerNameField());
+            this._check('nameValidator',         () => this.checkNameValidator());
+            this._check('newGameRequiresName',   () => this.checkNewGameRequiresName());
+            this._check('slotCardName',          () => this.checkSlotCardName());
+            this._check('legacyWipe',            () => this.checkLegacyWipe());
 
             const failures = this.results.filter(r => !r.passed);
             if (failures.length === 0) {
@@ -198,12 +204,125 @@
         checkSaveSlots() {
             const errors = [];
             if (typeof RG.SaveManager._keyForSlot !== 'function') errors.push('SaveManager._keyForSlot missing');
-            if (RG.SaveManager._keyForSlot && RG.SaveManager._keyForSlot(0) !== 'RG_SAVE_V2_SLOT0')
-                errors.push(`_keyForSlot(0) = '${RG.SaveManager._keyForSlot(0)}' (expected 'RG_SAVE_V2_SLOT0')`);
+            if (RG.SaveManager.SLOT_COUNT !== 20) errors.push(`SLOT_COUNT = ${RG.SaveManager.SLOT_COUNT} (expected 20)`);
+            if (!Array.isArray(RG.CONST.SAVE_KEYS) || RG.CONST.SAVE_KEYS.length !== 20)
+                errors.push(`SAVE_KEYS length = ${RG.CONST.SAVE_KEYS && RG.CONST.SAVE_KEYS.length} (expected 20)`);
+            const keyPat = /^RG_SAVE_V4_SLOT\d+$/;
+            for (let i = 0; i < 20; i++) {
+                const k = RG.CONST.SAVE_KEYS[i];
+                if (!keyPat.test(k)) { errors.push(`SAVE_KEYS[${i}] = '${k}' (expected RG_SAVE_V4_SLOT${i})`); break; }
+            }
+            if (RG.SaveManager._keyForSlot && RG.SaveManager._keyForSlot(0) !== 'RG_SAVE_V4_SLOT0')
+                errors.push(`_keyForSlot(0) = '${RG.SaveManager._keyForSlot(0)}' (expected 'RG_SAVE_V4_SLOT0')`);
+            if (RG.SaveManager._keyForSlot && RG.SaveManager._keyForSlot(19) !== 'RG_SAVE_V4_SLOT19')
+                errors.push(`_keyForSlot(19) = '${RG.SaveManager._keyForSlot(19)}' (expected 'RG_SAVE_V4_SLOT19')`);
             if (typeof RG.SaveManager.getSlotPreviews !== 'function') errors.push('SaveManager.getSlotPreviews missing');
             if (typeof RG.SaveManager.hasAnySave !== 'function') errors.push('SaveManager.hasAnySave missing');
             const previews = RG.SaveManager.getSlotPreviews();
-            if (!Array.isArray(previews) || previews.length !== 3) errors.push(`getSlotPreviews() should return 3-element array`);
+            if (!Array.isArray(previews) || previews.length !== 20) errors.push(`getSlotPreviews() should return 20-element array, got ${previews && previews.length}`);
+            return { passed: errors.length === 0, errors };
+        }
+
+        checkPlayerNameField() {
+            const errors = [];
+            const p = new RG.Player();
+            if (typeof p.name !== 'string') errors.push(`new Player().name typeof = ${typeof p.name} (expected string)`);
+            const serial = p.serialize();
+            if (!Object.prototype.hasOwnProperty.call(serial, 'name'))
+                errors.push('Player.serialize() output missing "name" key');
+            // Round-trip a specific value
+            p.name = 'TestHero';
+            const round = RG.Player.deserialize(p.serialize());
+            if (round.name !== 'TestHero') errors.push(`Round-trip name = '${round.name}' (expected 'TestHero')`);
+            return { passed: errors.length === 0, errors };
+        }
+
+        checkNameValidator() {
+            const errors = [];
+            const sm = RG.SaveManager;
+            if (typeof sm.isValidName !== 'function') {
+                errors.push('SaveManager.isValidName missing');
+                return { passed: false, errors };
+            }
+            const cases = [
+                ['Hero',           true ],
+                ['Abc',            true ],
+                ['AbCdEfGhIj12',   true ],   // 12 chars, max
+                ['hero123',        true ],
+                ['',               false],
+                ['ab',             false],   // too short
+                ['AbCdEfGhIj123',  false],   // 13 chars
+                ['hero!',          false],   // punctuation
+                ['hero one',       false],   // space
+                [null,             false],
+                [undefined,        false],
+                [42,               false]
+            ];
+            for (const [input, expected] of cases) {
+                const got = sm.isValidName(input);
+                if (got !== expected) errors.push(`isValidName(${JSON.stringify(input)}) = ${got} (expected ${expected})`);
+            }
+            return { passed: errors.length === 0, errors };
+        }
+
+        checkNewGameRequiresName() {
+            const errors = [];
+            if (!RG.Game) { errors.push('RG.Game class missing'); return { passed: false, errors }; }
+            if (RG.Game.prototype.startNewGame.length < 2)
+                errors.push(`startNewGame arity = ${RG.Game.prototype.startNewGame.length} (expected >=2 for slot, name)`);
+            // DOM contract — these IDs are referenced by mainmenu.js
+            const ids = ['name-input-overlay', 'char-name-input', 'btn-name-confirm', 'btn-name-cancel'];
+            for (const id of ids) {
+                if (!document.getElementById(id)) errors.push(`Missing DOM element #${id}`);
+            }
+            // Behavior: source must guard on isValidName
+            const src = RG.Game.prototype.startNewGame.toString();
+            if (!src.includes('isValidName')) errors.push('startNewGame source does not gate on isValidName');
+            return { passed: errors.length === 0, errors };
+        }
+
+        checkSlotCardName() {
+            const errors = [];
+            // Source-level: slot card markup uses the .slot-name class
+            if (!RG.MainMenu) { errors.push('MainMenu class missing'); return { passed: false, errors }; }
+            const src = RG.MainMenu.prototype._showSaveSlotPicker.toString();
+            if (!src.includes('slot-name')) errors.push('Slot card markup missing "slot-name" class');
+            // Behavior: synthetic save round-trip carries name through getSlotPreviews().
+            // Use slot 19 (least likely to collide with user data) and restore afterward.
+            const TEST_SLOT = 19;
+            const key = RG.SaveManager._keyForSlot(TEST_SLOT);
+            const backup = localStorage.getItem(key);
+            try {
+                const synthetic = {
+                    version: RG.SaveManager.VERSION,
+                    slot: TEST_SLOT,
+                    timestamp: Date.now(),
+                    player: { name: 'QATest', level: 1, hp: 1, inventory: [], floorsCleared: [], floor: 1, totalKills: 0 }
+                };
+                localStorage.setItem(key, JSON.stringify(synthetic));
+                const preview = RG.SaveManager.getSlotPreviews()[TEST_SLOT];
+                if (!preview) errors.push('Preview was null for synthetic save');
+                else if (preview.name !== 'QATest') errors.push(`Preview name = '${preview.name}' (expected 'QATest')`);
+            } finally {
+                // Always restore — even if the assertion above threw.
+                if (backup === null) localStorage.removeItem(key);
+                else                 localStorage.setItem(key, backup);
+            }
+            return { passed: errors.length === 0, errors };
+        }
+
+        checkLegacyWipe() {
+            const errors = [];
+            if (localStorage.getItem(RG.CONST.SAVE_INIT_FLAG) !== '1')
+                errors.push(`${RG.CONST.SAVE_INIT_FLAG} not set — wipeLegacy() did not run`);
+            // No V2 keys should survive the wipe (the prefix is V2 specifically; V4 is the new world).
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.indexOf('RG_SAVE_V2') === 0) {
+                    errors.push(`Legacy key still present: ${k}`);
+                    break;
+                }
+            }
             return { passed: errors.length === 0, errors };
         }
 

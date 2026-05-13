@@ -25,6 +25,8 @@
                 const qa = new RG.QAValidator();
                 qa.runStartupChecks();
                 this.game.qaValidator = qa;
+                // Console alias for the verification steps in docs/manual testing.
+                RG.qa = qa;
             }, 200);
         }
 
